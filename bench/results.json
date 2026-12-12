@@ -1,0 +1,164 @@
+{
+  "benchmark": "seed-protocol expansion",
+  "cases": [
+    {
+      "canonical_bytes": 110,
+      "encoded_bytes": 137,
+      "expanded_bytes": 9874,
+      "expansion_ratio": 72.07,
+      "file_count": 5,
+      "genome": "0123456789abcdef",
+      "growth_digest": "9b33a41471cff2b938974790f2a09c8d25ff89f7264b1b6b06c82ec52825ad14",
+      "median_growth_seconds": 0.00029,
+      "repeats": 5,
+      "species": "site",
+      "traits": {
+        "sections": 1
+      }
+    },
+    {
+      "canonical_bytes": 110,
+      "encoded_bytes": 137,
+      "expanded_bytes": 18521,
+      "expansion_ratio": 135.19,
+      "file_count": 5,
+      "genome": "0123456789abcdf0",
+      "growth_digest": "5766c3d3da1d0891551a0f422ef021005ddf1cc0573e5a9f7c3a37b229f7deb5",
+      "median_growth_seconds": 0.000505,
+      "repeats": 5,
+      "species": "site",
+      "traits": {
+        "sections": 6
+      }
+    },
+    {
+      "canonical_bytes": 111,
+      "encoded_bytes": 141,
+      "expanded_bytes": 29895,
+      "expansion_ratio": 212.02,
+      "file_count": 5,
+      "genome": "0123456789abcdf1",
+      "growth_digest": "0324f09c994b982db2b3deecc9617980d129d62fa5068c4733f3a0d49d6b4628",
+      "median_growth_seconds": 0.00091,
+      "repeats": 5,
+      "species": "site",
+      "traits": {
+        "sections": 12
+      }
+    },
+    {
+      "canonical_bytes": 108,
+      "encoded_bytes": 138,
+      "expanded_bytes": 5885,
+      "expansion_ratio": 42.64,
+      "file_count": 4,
+      "genome": "0123456789abcdf2",
+      "growth_digest": "d7088bbfa58b35f826382e969ce4e5e44f608a5a1f7a97821940c9031908b06e",
+      "median_growth_seconds": 0.000374,
+      "repeats": 5,
+      "species": "app",
+      "traits": {
+        "screens": 1
+      }
+    },
+    {
+      "canonical_bytes": 108,
+      "encoded_bytes": 138,
+      "expanded_bytes": 14287,
+      "expansion_ratio": 103.53,
+      "file_count": 4,
+      "genome": "0123456789abcdf3",
+      "growth_digest": "1e676530c69f27de913b6e35ae2843af201a5cbaeafef731a91f954551a7170e",
+      "median_growth_seconds": 0.000807,
+      "repeats": 5,
+      "species": "app",
+      "traits": {
+        "screens": 8
+      }
+    },
+    {
+      "canonical_bytes": 109,
+      "encoded_bytes": 136,
+      "expanded_bytes": 30489,
+      "expansion_ratio": 224.18,
+      "file_count": 4,
+      "genome": "0123456789abcdf4",
+      "growth_digest": "5594864139f1d92e58395a656432a5ebb019d8e8aaf78c05d9f8fccef3288eb0",
+      "median_growth_seconds": 0.001702,
+      "repeats": 5,
+      "species": "app",
+      "traits": {
+        "screens": 24
+      }
+    },
+    {
+      "canonical_bytes": 110,
+      "encoded_bytes": 141,
+      "expanded_bytes": 7069,
+      "expansion_ratio": 50.13,
+      "file_count": 3,
+      "genome": "0123456789abcdf5",
+      "growth_digest": "3b0dbd227a36b4fc004530ca54db917a6a309455a358ff1f9f9b21608784b6a9",
+      "median_growth_seconds": 0.000537,
+      "repeats": 5,
+      "species": "data",
+      "traits": {
+        "records": 10
+      }
+    },
+    {
+      "canonical_bytes": 111,
+      "encoded_bytes": 142,
+      "expanded_bytes": 139836,
+      "expansion_ratio": 984.76,
+      "file_count": 3,
+      "genome": "0123456789abcdf6",
+      "growth_digest": "9c89fb0e3ab3e8afae763810f94521b9a7e8a5da48897a8903b21f5705a2bee4",
+      "median_growth_seconds": 0.012892,
+      "repeats": 5,
+      "species": "data",
+      "traits": {
+        "records": 500
+      }
+    },
+    {
+      "canonical_bytes": 112,
+      "encoded_bytes": 144,
+      "expanded_bytes": 1163087,
+      "expansion_ratio": 8076.99,
+      "file_count": 3,
+      "genome": "0123456789abcdf7",
+      "growth_digest": "56b62b935b167f3718994cfed2173e134299a0fa7cb38e38ada1d19da370c0d5",
+      "median_growth_seconds": 0.184336,
+      "repeats": 5,
+      "species": "data",
+      "traits": {
+        "records": 5000
+      }
+    }
+  ],
+  "determinism": {
+    "growth_all_identical": true,
+    "growth_runs_per_species": 20,
+    "mutation_deterministic": true,
+    "per_species": {
+      "app": {
+        "all_identical": true,
+        "distinct_digests": 1,
+        "runs": 20
+      },
+      "data": {
+        "all_identical": true,
+        "distinct_digests": 1,
+        "runs": 20
+      },
+      "site": {
+        "all_identical": true,
+        "distinct_digests": 1,
+        "runs": 20
+      }
+    }
+  },
+  "platform": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3"
+}
