@@ -1,2 +1,8 @@
-# seed-protocol
-Tiny seed grows whole app: procedural generation protocol — kilobyte seed + deterministic growth rules expand into a full site/app/data, mutations create variants.
+# Seed Protocol
+
+Tiny seed grows whole app: a kilobyte-scale seed plus deterministic
+growth rules expands into a full site, app skeleton, or dataset.
+Mutations create variants; seed diffing measures distance.
+
+Work in progress — see CONTRACT.md. Live demo:
+https://geltraxgt.github.io/seed-protocol/
