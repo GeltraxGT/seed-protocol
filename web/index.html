@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed Protocol — a tiny seed grows a whole site</title>
+<meta name="description" content="Deterministic in-browser simulation of Seed Protocol: a 64-bit genome plus traits expands into a full site preview. Same genome, same site.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#controls">Skip to seed controls</a>
+
+<div id="loading" role="status" aria-live="polite">
+  <div class="loading-seed" aria-hidden="true"></div>
+  <p>Loading the growth chamber…</p>
+</div>
+
+<header class="masthead">
+  <p class="kicker">Seed Protocol · deterministic growth</p>
+  <h1>A tiny seed grows a whole site.</h1>
+  <p class="lede">One 64-bit genome plus a few traits expands, by shared growth
+  rules, into a complete site preview. Change one hex digit and a different
+  site grows. Enter the same genome again and exactly the same site returns —
+  that determinism is the whole protocol.</p>
+  <p class="honest" id="honest-label"><strong>Honest label:</strong> this page is an
+  in-browser simulation mirroring the Seed Protocol concept. It is
+  <em>not</em> byte-identical to the Python core — the word banks, palette maths
+  and file layout here are a JavaScript re-implementation for demonstration.
+  Generated copy is procedural filler with bounded quality, and a seed is
+  compression by shared rules, not magic: the growth rules are the bulk of
+  the system.</p>
+</header>
+
+<main>
+  <section id="controls" aria-labelledby="controls-heading">
+    <h2 id="controls-heading">1 · The seed</h2>
+    <form id="seed-form" novalidate>
+      <div class="field field-wide">
+        <label for="genome-input">Genome (16 hex digits, 64 bits)</label>
+        <div class="row">
+          <input id="genome-input" name="genome" type="text" inputmode="text"
+                 autocomplete="off" spellcheck="false" maxlength="18"
+                 value="9e3779b97f4a7c15" aria-describedby="genome-help genome-error">
+          <button type="button" id="randomise-btn">Randomise genome</button>
+        </div>
+        <p class="help" id="genome-help">Hex digits 0–9 and a–f. The same genome
+        always grows the same site.</p>
+        <p class="error" id="genome-error" role="alert" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="species-select">Species</label>
+        <select id="species-select" name="species">
+          <option value="site" selected>site — a web site</option>
+          <option value="app">app — app screens</option>
+          <option value="data">data — a dataset</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="sections-input">Sections / screens / record groups
+          <output id="sections-output" for="sections-input">5</output></label>
+        <input id="sections-input" name="sections" type="range" min="1" max="12" step="1" value="5">
+        <p class="help">Trait <code>sections</code>, clamped 1–12 in this demo.</p>
+      </div>
+
+      <div class="field">
+        <label for="hue-input">Palette hue
+          <output id="hue-output" for="hue-input">auto</output></label>
+        <div class="row">
+          <input id="hue-input" name="hue" type="range" min="0" max="359" step="1" value="160" disabled>
+          <label class="check" for="hue-auto">
+            <input id="hue-auto" type="checkbox" checked> auto from genome
+          </label>
+        </div>
+        <p class="help">Trait <code>hue</code> (0–359) overrides the genome-derived hue.</p>
+      </div>
+
+      <div class="actions">
+        <button type="submit" id="grow-btn" class="primary">Grow this seed</button>
+        <button type="button" id="mutate-btn">Mutate — grow variants</button>
+        <button type="button" id="reset-lineage-btn">Reset lineage</button>
+      </div>
+    </form>
+
+    <dl class="counters" aria-label="Seed size versus expanded size">
+      <div><dt>Seed size</dt><dd><span id="seed-bytes">–</span> bytes</dd></div>
+      <div><dt>Expanded size</dt><dd><span id="expanded-bytes">–</span> bytes</dd></div>
+      <div><dt>Expansion ratio</dt><dd id="ratio">–</dd></div>
+      <div><dt>Generation</dt><dd id="generation">0</dd></div>
+      <div class="wide"><dt>Parent lineage</dt><dd id="parent-lineage">none — this is a founding seed</dd></div>
+      <div class="wide"><dt>Growth digest (simulation)</dt><dd id="digest">–</dd></div>
+    </dl>
+    <p class="help">Seed size is the canonical JSON of genome, species, traits,
+    generation and parent. Expanded size is the total UTF-8 size of the files
+    this simulation generates (HTML, CSS, JS and data) before rendering the preview.</p>
+
+    <p id="status" role="status" aria-live="polite">Status: ready. Press “Grow this seed”.</p>
+  </section>
+
+  <section aria-labelledby="growth-heading">
+    <h2 id="growth-heading">2 · Growth</h2>
+    <div id="seed-visual" aria-hidden="true">
+      <div class="soil"></div>
+      <div class="seed-body"></div>
+      <div class="stem"></div>
+      <div class="leaf leaf-left"></div>
+      <div class="leaf leaf-right"></div>
+      <div class="canopy"></div>
+    </div>
+    <ol id="growth-stages" aria-label="Growth stages">
+      <li data-stage="seed">Seed planted</li>
+      <li data-stage="sprout">Sprout</li>
+      <li data-stage="sections">Sections unfurl</li>
+      <li data-stage="grown">Fully grown</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="preview-heading">
+    <h2 id="preview-heading">3 · Grown preview</h2>
+    <p class="help">Rendered live from the deterministic generator. Site name:
+      <strong id="site-name">—</strong></p>
+    <div id="preview" tabindex="0" aria-label="Preview of the grown site. Scrollable region.">
+      <p class="preview-empty">Nothing grown yet. The preview will appear here.</p>
+    </div>
+    <details>
+      <summary>Generated files (simulation output)</summary>
+      <ul id="file-list"></ul>
+    </details>
+  </section>
+
+  <section aria-labelledby="variants-heading">
+    <h2 id="variants-heading">4 · Mutant variants</h2>
+    <p class="help">“Mutate” flips a few genome bits deterministically and grows
+    six children. Each variant is a button — activate one to load it as the
+    current seed (generation + 1, parent recorded above).</p>
+    <div id="variant-strip" role="group" aria-label="Mutant variants">
+      <p class="preview-empty">No variants yet. Press “Mutate — grow variants”.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Seed Protocol — a kilobyte-scale seed plus deterministic growth rules
+  expands into a full site, app skeleton, or dataset. Mutations create
+  variants; the Python core in this repository is the reference implementation.
+  This demo runs entirely in your browser with zero external resources.</p>
+</footer>
+
+<noscript><p class="error">This demo needs JavaScript: the growth engine runs
+in your browser. The Python core works without it.</p></noscript>
+<script src="seed.js"></script>
+</body>
+</html>
