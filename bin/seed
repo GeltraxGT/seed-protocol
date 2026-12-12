@@ -1,0 +1,273 @@
+#!/usr/bin/env python3
+"""seed -- command-line interface for the Seed Protocol.
+
+Subcommands: new / grow / mutate / diff / fingerprint (see SPEC.md
+Section 9). Standard library only.
+
+Exit codes: 0 ok, 2 invalid input or usage, 1 I/O error.
+"""
+
+import argparse
+import json
+import os
+import re
+import secrets
+import sys
+from pathlib import Path
+
+# Make the seedprotocol package importable when running from a checkout
+# (bin/seed -> repo root is the parent of bin/).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+try:
+    from seedprotocol import Seed, diff_seeds, grow, mutate
+except ImportError:
+    Seed = diff_seeds = grow = mutate = None
+
+_INT_RE = re.compile(r"^[+-]?\d+$")
+_FLOAT_RE = re.compile(r"^[+-]?(\d+\.\d*|\.\d+|\d+)([eE][+-]?\d+)?$")
+
+
+class UsageError(Exception):
+    """Invalid input or usage -> exit 2."""
+
+
+def coerce_trait_value(text):
+    """Coerce a --trait value: bool, then int, then float, else str."""
+    lowered = text.lower()
+    if lowered == "true":
+        return True
+    if lowered == "false":
+        return False
+    if _INT_RE.match(text):
+        return int(text)
+    if _FLOAT_RE.match(text) and ("." in text or "e" in lowered):
+        return float(text)
+    return text
+
+
+def parse_traits(pairs):
+    traits = {}
+    for pair in pairs or []:
+        key, sep, value = pair.partition("=")
+        if not sep or not key:
+            raise UsageError("invalid trait %r (expected k=v)" % pair)
+        traits[key] = coerce_trait_value(value)
+    return traits
+
+
+def parse_genome(text):
+    if text is None:
+        return secrets.randbits(64)
+    cleaned = text[2:] if text.lower().startswith("0x") else text
+    if not re.fullmatch(r"[0-9a-fA-F]{1,16}", cleaned):
+        raise UsageError(
+            "invalid genome %r (expected up to 16 hex digits)" % text
+        )
+    return int(cleaned, 16)
+
+
+def decode_seed(text):
+    try:
+        return Seed.decode(text.strip())
+    except ValueError as exc:
+        raise UsageError("invalid seed: %s" % exc)
+
+
+def load_seed_argument(arg):
+    """Load a seed from compact form, a .json dict file, or stdin ('-')."""
+    if arg == "-":
+        text = sys.stdin.read().strip()
+        if not text:
+            raise UsageError("no seed on standard input")
+        if text.startswith("{"):
+            return seed_from_json_text(text)
+        return decode_seed(text)
+    if arg.endswith(".json") or os.path.isfile(arg):
+        try:
+            with open(arg, "r", encoding="utf-8") as handle:
+                text = handle.read()
+        except OSError as exc:
+            raise IOError("cannot read seed file %s: %s" % (arg, exc))
+        return seed_from_json_text(text)
+    return decode_seed(arg)
+
+
+def seed_from_json_text(text):
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise UsageError("invalid seed JSON: %s" % exc)
+    if not isinstance(data, dict):
+        raise UsageError("seed JSON must be an object")
+    try:
+        return Seed.from_dict(data)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise UsageError("invalid seed: %s" % exc)
+
+
+def write_growth(growth, out_dir):
+    """Write growth files under out_dir, refusing path escapes.
+
+    Returns a list of (relative_path, byte_count). Raises UsageError
+    if any target would escape out_dir (via .., an absolute path, or
+    a symlink), before writing anything.
+    """
+    base = Path(out_dir).resolve()
+    planned = []
+    for rel_path in sorted(growth.files):
+        if os.path.isabs(rel_path):
+            raise UsageError(
+                "refusing to write absolute path %r" % rel_path
+            )
+        target = (base / rel_path).resolve()
+        if target != base and base not in target.parents:
+            raise UsageError(
+                "refusing path escape: %r would write outside %s"
+                % (rel_path, out_dir)
+            )
+        planned.append((rel_path, target, growth.files[rel_path]))
+    written = []
+    for rel_path, target, content in planned:
+        data = content.encode("utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # Re-check after creating parents: a pre-existing symlink in
+        # the tree must not redirect the write outside base.
+        resolved_parent = target.parent.resolve()
+        if resolved_parent != base and base not in resolved_parent.parents:
+            raise UsageError(
+                "refusing path escape: %r would write outside %s"
+                % (rel_path, out_dir)
+            )
+        with open(target, "wb") as handle:
+            handle.write(data)
+        written.append((rel_path, len(data)))
+    return written
+
+
+def cmd_new(args):
+    seed = Seed(
+        genome=parse_genome(args.genome),
+        species=args.species,
+        traits=parse_traits(args.trait),
+    )
+    print(seed.encode())
+    return 0
+
+
+def cmd_grow(args):
+    seed = load_seed_argument(args.seed)
+    growth = grow(seed)
+    if args.out is None:
+        print(json.dumps(growth.manifest, indent=2, sort_keys=True))
+        return 0
+    written = write_growth(growth, args.out)
+    for rel_path, size in written:
+        print("%s %d bytes" % (rel_path, size))
+    total = sum(size for _, size in written)
+    print(
+        "total: %d files, %d bytes (%s, %s)"
+        % (len(written), total, growth.species, growth.name)
+    )
+    return 0
+
+
+def cmd_mutate(args):
+    seed = decode_seed(args.seed)
+    try:
+        child = mutate(
+            seed, rate=args.rate, mutation_seed=args.mutation_seed
+        )
+    except ValueError as exc:
+        raise UsageError("invalid mutation: %s" % exc)
+    print(child.encode())
+    return 0
+
+
+def cmd_diff(args):
+    report = diff_seeds(decode_seed(args.seed_a), decode_seed(args.seed_b))
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_fingerprint(args):
+    print(decode_seed(args.seed).fingerprint())
+    return 0
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="seed", description="Seed Protocol command-line interface."
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_new = sub.add_parser("new", help="print a new encoded seed")
+    p_new.add_argument(
+        "--species", choices=["site", "app", "data"], default="site"
+    )
+    p_new.add_argument(
+        "--genome",
+        metavar="HEX16",
+        default=None,
+        help="genome as up to 16 hex digits (default: random)",
+    )
+    p_new.add_argument(
+        "--trait",
+        metavar="k=v",
+        action="append",
+        default=[],
+        help="trait assignment; repeatable",
+    )
+    p_new.set_defaults(func=cmd_new)
+
+    p_grow = sub.add_parser("grow", help="grow a seed")
+    p_grow.add_argument("seed", help="encoded seed, seed.json path, or -")
+    p_grow.add_argument(
+        "--out", metavar="DIR", default=None,
+        help="write files under DIR instead of printing the manifest",
+    )
+    p_grow.set_defaults(func=cmd_grow)
+
+    p_mutate = sub.add_parser("mutate", help="print a mutated seed")
+    p_mutate.add_argument("seed", help="encoded seed")
+    p_mutate.add_argument("--rate", type=float, default=0.1)
+    p_mutate.add_argument("--mutation-seed", type=int, default=0)
+    p_mutate.set_defaults(func=cmd_mutate)
+
+    p_diff = sub.add_parser("diff", help="diff two encoded seeds")
+    p_diff.add_argument("seed_a")
+    p_diff.add_argument("seed_b")
+    p_diff.set_defaults(func=cmd_diff)
+
+    p_fp = sub.add_parser("fingerprint", help="print a seed fingerprint")
+    p_fp.add_argument("seed", help="encoded seed")
+    p_fp.set_defaults(func=cmd_fingerprint)
+
+    return parser
+
+
+def main(argv=None):
+    if Seed is None:
+        print(
+            "error: seedprotocol core package is not available "
+            "(run from a checkout with the core merged)",
+            file=sys.stderr,
+        )
+        return 1
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except UsageError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
